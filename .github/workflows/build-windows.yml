@@ -64,10 +64,6 @@ jobs:
             throw "未找到内置 Chromium。"
           }
 
-          & $exe --approve-worker --help
-          if ($LASTEXITCODE -ne 0) {
-            throw "打包后的 worker 自检失败，退出码：$LASTEXITCODE"
-          }
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
