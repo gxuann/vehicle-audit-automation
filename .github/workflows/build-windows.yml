@@ -1,0 +1,82 @@
+name: Build Windows App
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Install Playwright Chromium
+        run: python -m playwright install chromium
+
+      - name: Build Windows executable
+        run: |
+          python -m PyInstaller `
+            --noconfirm `
+            --windowed `
+            --name "车辆审核助手" `
+            --collect-all playwright `
+            --hidden-import app_runtime `
+            --hidden-import approve_vehicles `
+            --hidden-import login_only `
+            vehicle_audit_gui.py
+
+      - name: Bundle Chromium and VC++ runtime
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/bundle_windows.ps1
+
+      - name: Verify executable and browser
+        shell: pwsh
+        run: |
+          $exe = "dist/车辆审核助手/车辆审核助手.exe"
+          if (-not (Test-Path $exe)) {
+            throw "未找到主程序：$exe"
+          }
+
+          $chrome = Get-ChildItem -Path "dist/车辆审核助手/_internal/ms-playwright" -Recurse -Filter "chrome.exe" |
+            Select-Object -First 1
+          if (-not $chrome) {
+            throw "未找到内置 Chromium。"
+          }
+
+          & $exe --approve-worker --help
+          if ($LASTEXITCODE -ne 0) {
+            throw "打包后的 worker 自检失败，退出码：$LASTEXITCODE"
+          }
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 车辆审核助手-Windows
+          path: dist/车辆审核助手-Windows.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish release asset
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/车辆审核助手-Windows.zip
+          generate_release_notes: true
