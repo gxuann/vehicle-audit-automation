@@ -14,6 +14,21 @@ LEGACY_PROJECT_DIR = Path.home() / "Desktop" / "vehicle-audit-automation"
 BROWSER_DIR_NAMES = ("chromium-", "chromium_headless_shell-")
 
 
+def configure_stdio_encoding() -> None:
+    """Windows 打包环境默认可能是 cp1252，统一改成 UTF-8，避免中文日志/帮助报错。"""
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        if stream is None:
+            continue
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
+configure_stdio_encoding()
+
+
 def is_frozen() -> bool:
     return bool(getattr(sys, "frozen", False))
 

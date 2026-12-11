@@ -187,12 +187,16 @@ class AuditApp:
 
                         worker_env = os.environ.copy()
                         worker_env["VEHICLE_AUDIT_DATA_DIR"] = str(DATA_DIR)
+                        worker_env["PYTHONIOENCODING"] = "utf-8"
+                        worker_env["PYTHONUTF8"] = "1"
                         self.process = subprocess.Popen(
                             command,
                             cwd=BASE_DIR,
                             stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT,
                             text=True,
+                            encoding="utf-8",
+                            errors="replace",
                             bufsize=1,
                             env=worker_env,
                         )
